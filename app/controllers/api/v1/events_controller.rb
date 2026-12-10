@@ -44,7 +44,8 @@ class Api::V1::EventsController < ApplicationController
   end
 
   def require_json_body
-    return
+    return if request.media_type == "application/json"
+    render(json: "Content-Type must be application/json", status: :unsupported_media_type)
   end
 
   def require_json_accept
