@@ -1,4 +1,7 @@
 class Api::V1::EventsController < ApplicationController
+  before_action :require_json_accept
+  before_action :require_json_body, only: %i[create update]
+
   def index
     render(json: EventStore.all)
   end
@@ -16,7 +19,7 @@ class Api::V1::EventsController < ApplicationController
     render(json: EventStore.create(data), status: :created)
   rescue EventStore::Duplicate => e
     render(json: {error: e.message}, status: :conflict)
- end
+  end
 
   def update
     data = parse_body or return
@@ -38,6 +41,16 @@ class Api::V1::EventsController < ApplicationController
   rescue JSON::ParserError => e
     render(json: {errors: ["Invalid JSON: #{e.message}"]}, status: :bad_request)
     nil
+  end
+
+  def require_json_body
+    return
+  end
+
+  def require_json_accept
+    accept = request.headers["Accept"].to_s
+    return if accept.blank? || accept.include?("json") || accept.include?("*/*")
+    render(json: {error: "Only application/json is supported"}, status: :not_acceptable)
   end
 
   def not_found
